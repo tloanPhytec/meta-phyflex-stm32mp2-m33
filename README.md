@@ -1,6 +1,9 @@
 # meta-phyflex-stm32mp2-m33
 
-[![Platforms](https://img.shields.io/badge/Platform-phyFLEX--STM32MP25x-teal)](https://www.phytec.com/product/phyflex-stm32mp25x/)
+[![Platform](https://img.shields.io/badge/Platform-phyFLEX--STM32MP25x-teal)](https://www.phytec.com/product/phyflex-stm32mp25x/)
+[![Processor](https://img.shields.io/badge/Processor-STM32MP25x-darkblue)](https://www.st.com/en/microcontrollers-microprocessors/stm32mp257.html)
+[![Documentation](https://img.shields.io/badge/Documentation-Multicore_Applications_--_STM32MP257-yellow)](https://wiki.phytec.com/spaces/TLP/pages/1148129299/Multicore+Applications+-+STM32MP257)
+[![Support](https://img.shields.io/badge/Support-PHYTEC_Support_Portal-orange)](https://support.phytec.com/)
 
 STM32CubeMP2 Cortex-M33 examples ported to the phyFLEX-STM32MP25x Development Kit. 
 
@@ -18,10 +21,10 @@ With the phyFLEX-STM32MP25x Cortex-A35 cluster running Linux, the firmware intro
   * LED and current-limiting series resistor (~100 Ohm)
   * Bread Board for circuit prototyping
 
-This was tested with BSP-Yocto-OpenSTLinux-STM32MP2-PD26.1.0 and was based on STM32CubeMP2 v1.3.2.
+This was tested with BSP-Yocto-OpenSTLinux-STM32MP2-PD26.2.0 and was based on STM32CubeMP2 v1.3.2.
 
 >[!NOTE]
-> **The Cortex-M33 firmware introduced by this meta layer cannot be used while a PEB-AV-10 device tree overlay is enabled at the same time (these are disabled by default in BSP-Yocto-OpenSTLinux-STM32MP2-PD26.1.0) due to pin resource conflicts**
+> **The Cortex-M33 firmware introduced by this meta layer cannot be used while a PEB-AV-10 device tree overlay is enabled at the same time (these are disabled by default in BSP-Yocto-OpenSTLinux-STM32MP2-PD26.2.0) due to pin resource conflicts**
 
 ## BSP Integration
 
@@ -51,6 +54,16 @@ DISTRO=openstlinux-weston MACHINE=stm32mp25x-phyflex-libra-rdk-3 bitbake st-imag
 
 Prepare a bootable SD Card for your phyFLEX-STM32MP25x Development Kit with the resulting image.
 
+### Cortex-M33 in Production
+
+For MACHINE=stm32mp25x-phyflex-libra-rdk-3, add the following to your BSP's conf/local.conf before building the image:
+
+```bitbake
+M33_PRODUCTION_ENABLE = "1"
+```
+
+This enables the M33 device tree overlay in the default boot environment and selects GPIO_EXTI as the default firmware loaded by `st-m33firmware-load.service`. With M33_PRODUCTION_ENABLE set, no manual overlay activation or reboot is required on the first boot, and your M33 firmware starts automatically without user interaction.
+
 ## Hardware Hookup
 
 ### LED and Button Hookup
@@ -60,7 +73,7 @@ On the X50 Connector (located on the top-side of the 1618.2 phyFLEX Carrier Boar
 * wire a Push Button between pins 14 and 16
 * wire the LED and series resistor between pins 18 and 26
 
-  <img width="986" height="1051" alt="STM32MP2-blink-wire-diagram" src="https://github.com/user-attachments/assets/f5f920d9-d483-4086-8b9f-5ad97bf6d16b" />
+  <img width="986" height="1051" alt="X50" src="https://github.com/user-attachments/assets/65ef28c1-744d-415b-95ae-02ecee1205df" />
 
 ### SPI Hookup
 
@@ -68,7 +81,7 @@ On the X115 Connector (located on the bottom-side of the 1618.2 phyFLEX Carrier 
 
 * use 2x jumper cables and a breadboard to short pins 7 and 8 (the breadboard will allow you to open and close the MISO/MOSI short easily while the development kit is right-side up).
 
-  <img width="1046" height="999" alt="SPI" src="https://github.com/user-attachments/assets/752c1bc2-7aef-48fd-8eb9-3fbaa14bba1e" />
+  <img width="1046" height="999" alt="X115" src="https://github.com/user-attachments/assets/774ae24b-0ab8-4371-8b89-056d3d4043a8" />
 
 ### UART5 Output
 
@@ -78,12 +91,12 @@ The USART, I2C, SPI, ADC, and OpenAMP examples all print something to UART5. In 
 
 ### Configure Software on First Boot
 
-Prior to running the Cortex-M33 firmware introduced by this meta layer, we must instruct the kernel to disable the various peripheral interfaces they use in order to avoid resouce conflicts (those peripherals are allocated for Linux in the default BSP-Yocto-OpenSTLinux-STM32MP2-PD26.1.0 pre-built images).
+Prior to running the Cortex-M33 firmware introduced by this meta layer, we must instruct the kernel to disable the various peripheral interfaces they use in order to avoid resouce conflicts (those peripherals are allocated for Linux in the default BSP-Yocto-OpenSTLinux-STM32MP2-PD26.2.0 pre-built images).
 
-This meta layer introduces a new device tree overlay that accomplishes just that (/boot/overlays/stm32mp2-phyflex-libra-rdk-m33-examples.dtbo), we just need to enable it on the first boot and then reboot:
+This meta layer introduces a new device tree overlay that accomplishes just that (/boot/stm32mp2-phyflex-libra-rdk-m33-examples.dtbo, but technically the loaded into memory is built into the kernel fitImage), we just need to enable it on the first boot and then reboot:
 
 ```sh
-sed -i '/^overlay=/s/$/ stm32mp2-phyflex-libra-rdk-m33-examples/' /boot/overlays/overlays.txt
+echo "$(cat /boot/overlays.txt)#conf-stm32mp2-phyflex-libra-rdk-m33-examples.dtbo" > /boot/overlays.txt
 reboot
 ```
 
@@ -150,7 +163,7 @@ The Cortex-M33 will echo back these messages with a message prefix attached.
 
 ## Verbose Description
 
-This meta-phyflex-stm32mp2-m33 Yocto Meta Layer serves to improve the STM32CubeMP2 evaluation experience using the default BSP-Yocto-OpenSTLinux-STM32MP2-PD26.1.0 release. The default STM32CubeMP2 examples included in the BSP work but there are a couple quality-of-life issues for developers using it as a basis for development:
+This meta-phyflex-stm32mp2-m33 Yocto Meta Layer serves to improve the STM32CubeMP2 evaluation experience using the default BSP-Yocto-OpenSTLinux-STM32MP2-PD26.2.0 release. The default STM32CubeMP2 examples included in the BSP work but there are a couple quality-of-life issues for developers using it as a basis for development:
 
 * the default GPIO_EXTI example configures the Cortex-M33's input interrupt GPIO on a Fan Connector (X68) pin, thus it's not very safe or convenient to access and pull low.
 * the default GPIO_EXTI example lacked debounce logic, where one button press could look like nothing happened due to the bounce in the contact (when two button presses occur very quickly, the second one can cancel the first).
@@ -159,7 +172,7 @@ This meta-phyflex-stm32mp2-m33 Yocto Meta Layer serves to improve the STM32CubeM
 
 This meta layer improves and expands on those default examples in the following ways (this is a high-level summary, for a more in-depth overview see the commit messages within the m33projects-stm32mp2 series patches introduced by the layer):
 
-* Pin muxing was adjusted to make evaluation as easy as possible using a single phyFLEx-STM32MP257 Development Kit.
+* Pin muxing was adjusted to make evaluation as easy as possible using a single phyFLEX-STM32MP257 Development Kit.
 * Additional Peripheral Examples were ported.
 * Button debounce magic was added to avoid multiple button presses from being triggered too quickly.
 
